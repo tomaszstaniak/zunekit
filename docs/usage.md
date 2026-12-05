@@ -39,6 +39,10 @@ view = zk_table_new(&cfg, &table, NULL); /* put view in a group */
 zk_table_append(table, rows, n);         /* as batches arrive */
 ```
 
+After a row's data changed (a status, a size), `zk_table_redraw(table, pos)`
+draws that row again (pos -1: every row); `zk_table_remove(table, pos)` takes a
+row out (the program still owns it).
+
 Selection: `zk_table_select`, `zk_table_is_selected`,
 `zk_table_next_selected`, `zk_table_selected_count`. Changes can be
 followed with a notification on the table object for

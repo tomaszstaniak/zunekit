@@ -345,6 +345,16 @@ void zk_table_set_active(Object *table, LONG pos)
     SetAttrs(table, MUIA_NList_Active, pos < 0 ? MUIV_NList_Active_Off : pos, TAG_DONE);
 }
 
+void zk_table_redraw(Object *table, LONG pos)
+{
+    DoMethod(table, MUIM_NList_Redraw, pos < 0 ? MUIV_NList_Redraw_All : pos);
+}
+
+void zk_table_remove(Object *table, LONG pos)
+{
+    DoMethod(table, MUIM_NList_Remove, pos);
+}
+
 void zk_table_quiet(Object *table, int on)
 {
     SetAttrs(table, MUIA_NList_Quiet, on ? TRUE : FALSE, TAG_DONE);

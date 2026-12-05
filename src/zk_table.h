@@ -59,6 +59,13 @@ void zk_table_clear(Object *table);
 ULONG zk_table_count(Object *table);
 APTR zk_table_row(Object *table, LONG pos);
 
+/* Show the row at pos again after the program changed what its columns
+ * callback returns for it (a status, a size); pos -1: every row. Only that
+ * row is drawn, without clearing the others. */
+void zk_table_redraw(Object *table, LONG pos);
+/* Take the row at pos out of the table (the program still owns it). */
+void zk_table_remove(Object *table, LONG pos);
+
 /* pos -1: every row. */
 void zk_table_select(Object *table, LONG pos, int on);
 int zk_table_is_selected(Object *table, LONG pos);
