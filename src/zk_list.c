@@ -9,6 +9,8 @@
 #include <string.h>
 #include <proto/exec.h>
 #include <proto/graphics.h>
+#include <graphics/clip.h>
+#include <graphics/regions.h>
 #include <proto/intuition.h>
 #include <proto/muimaster.h>
 #include <proto/utility.h>
@@ -34,6 +36,7 @@ struct zl_width { unsigned long h; size_t n; LONG w; int used; };
 
 struct ZkListData {
     int utf8;
+    ULONG shorten;                 /* columns shortened in the middle */
     ULONG status;
     const zt_fontset *set;
     zt_font *font;
@@ -137,6 +140,45 @@ static ULONG cell_pen(struct ZkListData *d, LONG ent)
     return MUIPEN(p);
 }
 
+/* The right edge (inclusive) of what is visible of x..x+w-1 on rp: NList
+   draws an image wider than its column through MUI_AddClipping, which
+   installs a clip region on the layer (in the layer's coordinates, the
+   window's for a window without GimmeZeroZero). */
+static LONG visible_right(struct RastPort *rp, LONG x, LONG w)
+{
+    LONG r = x + w - 1;
+    struct Region *reg = rp->Layer ? rp->Layer->ClipRegion : NULL;
+    if (reg && reg->bounds.MaxX < r) r = reg->bounds.MaxX;
+    return r;
+}
+
+/* s[0..n) shortened in the middle to avail pixels: a start, an ellipsis
+   (U+2026, or "..." when no face has it) and an end, both at cluster
+   boundaries, the end as long as what is left allows. malloc'd, *outn
+   bytes; NULL when out of memory. */
+static char *shorten_middle(zt_font *f, const char *s, size_t n, long avail, size_t *outn)
+{
+    const char *ell = zt_face_for(f, 0x2026UL) >= 0 ? "\xe2\x80\xa6" : "...";
+    size_t en = strlen(ell), k1, b;
+    long e = zt_measure(f, ell, en, 0), total, left, budget;
+    char *o;
+    if (avail < e) avail = e;
+    total = zt_measure(f, s, n, 0);
+    k1 = zt_fit(f, s, n, (avail - e) / 2, 0);
+    left = zt_x(f, s, n, k1, 0);
+    budget = avail - e - left;
+    b = zt_hit(f, s, n, total - budget, 0);
+    while (b < n && total - zt_x(f, s, n, b, 0) > budget) b = zt_next_cluster(s, n, b);
+    if (b < k1) b = k1;
+    if (!(o = (char *)malloc(k1 + en + (n - b) + 1))) return NULL;
+    memcpy(o, s, k1);
+    memcpy(o + k1, ell, en);
+    memcpy(o + k1 + en, s + b, n - b);
+    *outn = k1 + en + (n - b);
+    o[*outn] = 0;
+    return o;
+}
+
 static void cell_draw(struct ZkCellData *c, Object *obj)
 {
     struct ZkListData *d = c->owner;
@@ -148,6 +190,8 @@ static void cell_draw(struct ZkCellData *c, Object *obj)
     zl_run r[ZK_RUNS];
     size_t k, i;
     const char *s;
+    char *shortened = NULL;
+    size_t sn;
     if (!d || !d->font || !rp || !cm || w <= 0 || h <= 0) return;
     pen = cell_pen(d, c->ent);
     if (c->col == ZKCELL_LOST || c->col >= ZK_COLS || d->kept_ent != c->ent || !d->kept[c->col]) {
@@ -159,10 +203,22 @@ static void cell_draw(struct ZkCellData *c, Object *obj)
         return;
     }
     s = d->kept[c->col];
+    sn = d->kept_len[c->col];
     fh = zt_font_height(d->font);
     asc = zt_font_ascent(d->font);
     top = h > fh ? y + (h - fh) / 2 : y;
-    k = zl_runs(s, d->kept_len[c->col], r, ZK_RUNS);
+    k = zl_runs(s, sn, r, ZK_RUNS);
+    if (c->col < 32 && (d->shorten & (1UL << c->col)) && k == 1 && r[0].flags == 0) {
+        /* one plain run in a column to shorten: when the column shows less
+           than the text, its middle gives way, and the text is drawn whole
+           as start, ellipsis and end */
+        LONG vr = visible_right(rp, x, w);
+        if (vr < x + w - 1 && zt_ready(d->font, s + r[0].start, r[0].len, 0)
+            && (shortened = shorten_middle(d->font, s + r[0].start, r[0].len, vr - x + 1, &sn))) {
+            s = shortened;
+            k = zl_runs(s, sn, r, ZK_RUNS);
+        }
+    }
     if (k > ZK_RUNS) k = ZK_RUNS;
     xx = x;
     for (i = 0; i < k && xx < x + w; i++) {
@@ -202,6 +258,7 @@ static void cell_draw(struct ZkCellData *c, Object *obj)
         FreeVec(cov);
         xx += rw;
     }
+    free(shortened);
 }
 
 static IPTR ZkCell_New(struct IClass *cl, Object *obj, struct opSet *msg)
@@ -285,6 +342,7 @@ static IPTR ZkList_New(struct IClass *cl, Object *obj, struct opSet *msg)
     d->kept_ent = -2;
     d->status = ZKLIST_NOT_SET_UP;
     d->utf8 = GetTagData(MUIA_ZkList_UTF8, FALSE, msg->ops_AttrList) != 0;
+    d->shorten = (ULONG)GetTagData(MUIA_ZkList_Shorten, 0, msg->ops_AttrList);
     d->set = (const zt_fontset *)GetTagData(MUIA_ZkList_FontSet, 0, msg->ops_AttrList);
     count_columns(d, obj);
     if (d->utf8 && ZkCellClass)

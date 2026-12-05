@@ -49,9 +49,26 @@ followed with a notification on the table object for
 `MUIA_NList_SelectChange` and `MUIA_NList_Active`.
 
 The format string is NList's (`MUIA_NList_Format`): per column `BAR` for a
-separator, `P=\33r` to align right, `W=` for a weight, `MAW=` for a
-maximum width in percent. NList sizes a column to its widest text; give a
-long name column a maximum width so that the columns after it stay visible.
+separator, `P=\33r` to align right. NList sizes a column to its widest text,
+except the last column of the format, which gets the width the others leave.
+On 64-bit AROS keep to `BAR` and `P=`: NList's format parser (NList_func3.c,
+`struct parse_format`) has LONG switch fields where ReadArgs writes IPTR, so
+`W=`, `MAW=` and the other options land in the wrong fields and `PARTCOLSUBST`
+writes past the structure (mainline up to cf305037).
+
+A name column that fills the width and shows first: put it last in the format
+and first in `order` (column numbers ending with -1, `MUIA_NList_Columns`);
+`no_hscroll` drops the horizontal scroller. With `utf8` the texts are UTF-8,
+drawn by zk_list (titles too; `zk_table_new` opens zk_list's class, so link
+zunekit's text layer and freetype2); `shorten` (bit c for format column c)
+draws a text its column cannot show whole as start, ellipsis and end, so a
+file name keeps its extension. A file name from DOS goes through
+`zt_path_from_dos` first.
+
+`row_menu` (a NewMenu array) is the rows' context menu: the right button on
+a row outside the selection selects that row alone first, and `row_chosen`
+gets the item's user data; on the titles and below the rows NList's column
+menu stays.
 
 Callbacks are called from the window's input handling; a program that does
 its work in its main loop can send itself a return ID from them

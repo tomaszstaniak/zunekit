@@ -19,6 +19,7 @@
 #include <exec/types.h>
 #include <intuition/classusr.h>
 #include <intuition/intuition.h>
+#include <libraries/gadtools.h>
 #include <utility/tagitem.h>
 #include <stddef.h>
 
@@ -38,10 +39,33 @@ struct zk_table_cfg {
     void (*drag_ended)(void *ctx, const char *target, const char *why);
     /* Optional. Called after Amiga+A selected every row. */
     void (*selected_all)(void *ctx);
+    /* Optional: the columns' texts are UTF-8, drawn through zk_list (see
+     * zk_list.h; titles too). A file name from DOS is shown through
+     * zt_path_from_dos. */
+    int utf8;
+    /* Optional, UTF-8 tables: columns (bit c for column c of the format)
+     * shortened in the middle when their column is narrower than the text
+     * (MUIA_ZkList_Shorten). */
+    unsigned long shorten;
+    /* Optional: the order the columns are shown in, column numbers of the
+     * format ended by -1 (MUIA_NList_Columns). NList gives the last column
+     * of the format the width the others leave; to show that column first,
+     * put it last in the format and first here. */
+    const signed char *order;
+    /* Optional: no horizontal scroller (the columns fit the table). */
+    int no_hscroll;
+    /* Optional: a context menu for the rows (the right mouse button on a
+     * row; on the titles NList keeps its own column menu). A row clicked
+     * outside the selection becomes the only selected row first, so the
+     * program acts on the selection. row_chosen gets the item's user data. */
+    const struct NewMenu *row_menu;
+    void (*row_chosen)(void *ctx, IPTR id);
 };
 
 /* The class; 0 when NList.mcc cannot be opened. Call once before creating
- * tables, zk_table_exit() after the last one is disposed. */
+ * tables, zk_table_exit() after the last one is disposed. A UTF-8 table
+ * needs zk_list's class as well: zk_table_new opens it the first time
+ * (zk_list_init) and zk_table_exit closes it. */
 int zk_table_init(void);
 void zk_table_exit(void);
 

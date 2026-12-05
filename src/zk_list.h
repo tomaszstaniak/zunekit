@@ -44,6 +44,12 @@
 /* I.. const zt_fontset *: faces of the program's own (default the
    system's, zt_system_fontset). Must live as long as the list. */
 #define MUIA_ZkList_FontSet  (ZKLIST_TAGBASE + 3)
+/* I.. ULONG: columns (bit c for column c of the format, c < 32) whose text,
+   when its column shows less of it than its width, is drawn shortened in
+   the middle: its start, an ellipsis and its end (a file name keeps its
+   extension). Only cells of one plain run (no style escapes) are
+   shortened. UTF-8 lists only. */
+#define MUIA_ZkList_Shorten  (ZKLIST_TAGBASE + 4)
 
 enum {
     ZKLIST_DRAWN = 0,       /* UTF-8 drawn as written */

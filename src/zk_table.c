@@ -24,6 +24,7 @@
 #include <aros/asmcall.h>
 #include "zk_table.h"
 #include "zk_dragout.h"
+#include "zk_list.h"
 
 #define RAWKEY_A   0x20
 #define DRAG_START 6               /* pixels moved before a press is a drag */
@@ -36,9 +37,11 @@ struct zk_data {
     int armed, dragging;
     WORD x, y;
     LONG entry;
+    Object *menu;                  /* the rows' context menu, ours */
 };
 
-static struct MUI_CustomClass *zk_class;
+static struct MUI_CustomClass *zk_class, *zk_class_utf8;
+static int zk_list_opened;
 
 /* ---- display ---- */
 
@@ -208,6 +211,39 @@ BOOPSI_DISPATCHER(IPTR, zk_dispatcher, cl, obj, msg)
             return r;
         break;
     }
+    case MUIM_NList_ContextMenuBuild: {
+        struct MUIP_NList_ContextMenuBuild *m = (struct MUIP_NList_ContextMenuBuild *)msg;
+        d = INST_DATA(cl, obj);
+        if (!d->cfg.row_menu || m->ontop || m->pos < 0)
+            break;
+        if (!zk_table_is_selected(obj, m->pos)) {
+            zk_table_select(obj, -1, 0);
+            zk_table_set_active(obj, m->pos);
+            zk_table_select(obj, m->pos, 1);
+        }
+        if (!d->menu)
+            d->menu = MUI_MakeObject(MUIO_MenustripNM, (IPTR)d->cfg.row_menu, 0);
+        if (d->menu)
+            return (IPTR)d->menu;
+        break;
+    }
+    case MUIM_ContextMenuChoice: {
+        struct MUIP_ContextMenuChoice *m = (struct MUIP_ContextMenuChoice *)msg;
+        d = INST_DATA(cl, obj);
+        if (d->menu && m->item &&
+            (Object *)DoMethod(d->menu, MUIM_FindUData, muiUserData(m->item)) == m->item) {
+            if (d->cfg.row_chosen)
+                d->cfg.row_chosen(d->cfg.ctx, muiUserData(m->item));
+            return 0;
+        }
+        break;
+    }
+    case OM_DISPOSE:
+        d = INST_DATA(cl, obj);
+        if (d->menu)
+            MUI_DisposeObject(d->menu);
+        d->menu = NULL;
+        break;
     }
     return DoSuperMethodA(cl, obj, msg);
 }
@@ -236,8 +272,29 @@ int zk_table_init(void)
     return zk_class != NULL;
 }
 
+/* The same subclass over zk_list, made at the first UTF-8 table. */
+static struct MUI_CustomClass *utf8_class(void)
+{
+    if (!zk_class_utf8) {
+        if (!zk_list_opened) {
+            if (!zk_list_init())
+                return NULL;
+            zk_list_opened = 1;
+        }
+        zk_class_utf8 = MUI_CreateCustomClass(NULL, NULL, zk_list_class(), sizeof(struct zk_data),
+                                              zk_dispatcher);
+    }
+    return zk_class_utf8;
+}
+
 void zk_table_exit(void)
 {
+    if (zk_class_utf8)
+        MUI_DeleteCustomClass(zk_class_utf8);
+    zk_class_utf8 = NULL;
+    if (zk_list_opened)
+        zk_list_exit();
+    zk_list_opened = 0;
     if (zk_class)
         MUI_DeleteCustomClass(zk_class);
     zk_class = NULL;
@@ -247,25 +304,38 @@ Object *zk_table_new(const struct zk_table_cfg *cfg, Object **table,
                      const struct TagItem *extra)
 {
     struct zk_data *d;
+    struct MUI_CustomClass *cls;
     Object *t, *lv;
     *table = NULL;
     if (!zk_class || !cfg || !cfg->columns)
         return NULL;
-    t = NewObject(zk_class->mcc_Class, NULL,
+    cls = cfg->utf8 ? utf8_class() : zk_class;
+    if (!cls)
+        return NULL;
+    t = NewObject(cls->mcc_Class, NULL,
                   InputListFrame,
                   MUIA_NList_Format, (IPTR)(cfg->format ? cfg->format : ""),
                   MUIA_NList_Title, TRUE,
                   MUIA_NList_MultiSelect, MUIV_NList_MultiSelect_Default,
+                  MUIA_ZkList_UTF8, cfg->utf8 ? TRUE : FALSE,
+                  MUIA_ZkList_Shorten, (IPTR)cfg->shorten,
                   TAG_MORE, (IPTR)extra);
     if (!t)
         return NULL;
-    d = INST_DATA(zk_class->mcc_Class, t);
+    d = INST_DATA(cls->mcc_Class, t);
     d->cfg = *cfg;
+    d->menu = NULL;
     d->display.h_Entry = (HOOKFUNC)(void (*)(void))AROS_ASMSYMNAME(zk_display);
     d->display.h_Data = d;
     SetAttrs(t, MUIA_NList_DisplayHook2, (IPTR)&d->display, TAG_DONE);
+    if (cfg->order)
+        SetAttrs(t, MUIA_NList_Columns, (IPTR)cfg->order, TAG_DONE);
+    if (cfg->row_menu)
+        SetAttrs(t, MUIA_ContextMenu, MUIV_NList_ContextMenu_Always, TAG_DONE);
     lv = NListviewObject,
         MUIA_CycleChain, 1,
+        MUIA_NListview_Horiz_ScrollBar, cfg->no_hscroll ? MUIV_NListview_HSB_None
+                                                       : MUIV_NListview_HSB_Default,
         MUIA_NListview_NList, (IPTR)t,
     End;
     if (!lv) {
