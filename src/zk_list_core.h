@@ -30,7 +30,8 @@ size_t zl_lead(const char *s, size_t n);
 size_t zl_runs(const char *s, size_t n, zl_run *out, size_t max);
 
 /* The columns of an NList format ("BAR,P=\33r BAR,"): its commas plus one,
-   1 for none or an empty one. */
+   1 for none or an empty one; more when an entry names a later entry of the
+   display array with COL=n (or C=n): then n + 1 for the highest n. */
 int zl_format_columns(const char *format);
 
 /* FNV-1a of s[0..n) with flags: the width cache's key. */

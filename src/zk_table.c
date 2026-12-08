@@ -16,6 +16,8 @@
 #include <proto/layers.h>
 #include <proto/muimaster.h>
 #include <proto/utility.h>
+#include <proto/keymap.h>
+#include <libraries/gadtools.h>
 #include <libraries/mui.h>
 #include <mui/NList_mcc.h>
 #include <mui/NListview_mcc.h>
@@ -92,6 +94,60 @@ static Object *active_object(Object *win)
     return (Object *)o;
 }
 
+/* Menu shortcuts while the pointer is over the table. Zune sets WFLG_RMBTRAP
+ * over objects with a context menu (window.c, IDCMP_MOUSEMOVE), and AROS's
+ * Intuition then passes Right Amiga+key on as a plain RAWKEY instead of
+ * picking the menu item (inputhandler.c checks RMBTRAP before
+ * FindMenuShortCut). The key is matched here against the window's menu strip
+ * and the item picked the way Zune handles IDCMP_MENUPICK (window.c). */
+static struct MenuItem *shortcut_in(struct MenuItem *it, UBYTE key)
+{
+    for (; it; it = it->NextItem) {
+        if ((it->Flags & (COMMSEQ | ITEMENABLED)) == (COMMSEQ | ITEMENABLED) &&
+            ToUpper(it->Command) == ToUpper(key))
+            return it;
+        if (it->SubItem && (it->Flags & ITEMENABLED)) {
+            struct MenuItem *s = shortcut_in(it->SubItem, key);
+            if (s)
+                return s;
+        }
+    }
+    return NULL;
+}
+
+static int menu_key(Object *obj, struct IntuiMessage *im)
+{
+    struct Window *w = _window(obj);
+    struct InputEvent ie;
+    struct MenuItem *item = NULL;
+    struct Menu *m;
+    Object *item_obj, *app = _app(obj);
+    IPTR udata = 0;
+    UBYTE key;
+    if (!w || !(w->Flags & WFLG_RMBTRAP) || !w->MenuStrip || (im->Code & IECODE_UP_PREFIX) ||
+        !(im->Qualifier & IEQUALIFIER_RCOMMAND))
+        return 0;
+    memset(&ie, 0, sizeof(ie));
+    ie.ie_Class = IECLASS_RAWKEY;
+    ie.ie_Code = im->Code;
+    ie.ie_Qualifier = im->Qualifier & ~(IEQUALIFIER_RCOMMAND | IEQUALIFIER_LCOMMAND | IEQUALIFIER_CONTROL);
+    if (MapRawKey(&ie, (STRPTR)&key, 1, NULL) != 1)
+        return 0;
+    for (m = w->MenuStrip; m && !item; m = m->NextMenu)
+        if (m->Flags & MENUENABLED)
+            item = shortcut_in(m->FirstItem, key);
+    if (!item || !(item_obj = (Object *)GTMENUITEM_USERDATA(item)))
+        return 0;
+    if (item->Flags & CHECKIT)
+        set(item_obj, MUIA_Menuitem_Checked, (item->Flags & MENUTOGGLE) ? !(item->Flags & CHECKED) : TRUE);
+    set(item_obj, MUIA_Menuitem_Trigger, (IPTR)item);
+    get(item_obj, MUIA_UserData, &udata);
+    set(app, MUIA_Application_MenuAction, udata);
+    set(_win(obj), MUIA_Window_MenuAction, udata);
+    DoMethod(app, MUIM_Application_ReturnID, udata);
+    return 1;
+}
+
 static IPTR handle(struct IClass *cl, Object *obj, struct MUIP_HandleEvent *msg)
 {
     struct zk_data *d = INST_DATA(cl, obj);
@@ -129,6 +185,8 @@ static IPTR handle(struct IClass *cl, Object *obj, struct MUIP_HandleEvent *msg)
         set_events(obj, d, IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_RAWKEY);
         return MUI_EventHandlerRC_Eat;
     }
+    if (im->Class == IDCMP_RAWKEY && menu_key(obj, im))
+        return MUI_EventHandlerRC_Eat;
     /* Amiga+A selects every row. Only when no other object has the keyboard:
      * in a string field the key belongs to the text. */
     if (im->Class == IDCMP_RAWKEY && im->Code == RAWKEY_A &&

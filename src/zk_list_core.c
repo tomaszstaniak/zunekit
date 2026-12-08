@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 /* zk_list's pure part: see zk_list_core.h. */
 #include "zk_list_core.h"
+#include <string.h>
 
 #define ESC 0x1b
 
@@ -57,11 +58,22 @@ size_t zl_runs(const char *s, size_t n, zl_run *out, size_t max)
 
 int zl_format_columns(const char *format)
 {
-    int c = 1;
+    int c = 1, top = 0;
+    const char *p;
     if (!format) return 1;
-    for (; *format; format++)
-        if (*format == ',') c++;
-    return c;
+    for (p = format; *p; p++) {
+        if (*p == ',') c++;
+        /* COL=n or C=n at the start of an option: entry n of the display
+           array is shown, wherever the entry stands in the format */
+        if ((p == format || p[-1] == ',' || p[-1] == ' ') &&
+            (!strncmp(p, "COL=", 4) || !strncmp(p, "C=", 2))) {
+            const char *v = p + (p[1] == '=' ? 2 : 4);
+            int n = 0;
+            while (*v >= '0' && *v <= '9' && n < 1000) n = n * 10 + (*v++ - '0');
+            if (n + 1 > top) top = n + 1;
+        }
+    }
+    return c > top ? c : top;
 }
 
 unsigned long zl_hash(const char *s, size_t n)

@@ -4,6 +4,8 @@
  *
  *   - rows appended in batches without the list being cleared on screen;
  *   - multiple selection, Amiga+A for all rows;
+ *   - the window's menu shortcuts also while the pointer is over the table
+ *     (Zune's context menu support turns them off there on AROS);
  *   - selected rows dragged out of the window, with the Wanderer drawer
  *     window under the pointer found at the release.
  *

@@ -66,6 +66,10 @@ int main(void)
     CHECK(zl_format_columns("") == 1);
     CHECK(zl_format_columns("BAR,") == 2);
     CHECK(zl_format_columns("BAR,P=\033r BAR,") == 3);
+    CHECK(zl_format_columns("COL=5 BAR,COL=0 BAR") == 6);
+    CHECK(zl_format_columns("C=2,BAR") == 3);
+    CHECK(zl_format_columns("BAR P=\033r COL=1,COL=0") == 2);
+    CHECK(zl_format_columns("PCS=C=9") == 1);
 
     /* hash: stable and different for different text */
     CHECK(zl_hash("abc", 3) == zl_hash("abc", 3));
