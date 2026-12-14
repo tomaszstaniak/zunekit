@@ -1,0 +1,139 @@
+/* Calm documentation look: light background, one quiet accent colour.
+   All text colours below keep at least 4.5:1 contrast on their background. */
+:root {
+  --vp-c-brand-1: #245a8c;
+  --vp-c-brand-2: #1d4c78;
+  --vp-c-brand-3: #245a8c;
+  --vp-c-brand-soft: rgba(36, 90, 140, 0.1);
+  --vp-c-text-2: #4a4f57;
+  --vp-c-text-3: #5f646c;
+  --vp-c-bg-soft: #f5f6f7;
+  --vp-c-divider: #dfe1e4;
+  --vp-code-bg: #f3f4f5;
+  --vp-code-color: #2a2f36;
+  --vp-c-tip-1: #1d6b3a;
+
+  --z-runtime-fg: #1a5e33;
+  --z-runtime-bg: #e3f2e7;
+  --z-source-fg: #1d4a7e;
+  --z-source-bg: #e6eef9;
+  --z-tocheck-fg: #6e4400;
+  --z-tocheck-bg: #fdf1d8;
+  --z-listed-fg: #4a4f57;
+  --z-listed-bg: #eef0f2;
+  --z-focus: #1d4c78;
+}
+
+/* Keyboard focus is always visible, also on elements VitePress styles. */
+:focus-visible {
+  outline: 2px solid var(--z-focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.vp-doc a:focus-visible,
+.VPSidebar a:focus-visible,
+.VPNav a:focus-visible {
+  outline: 2px solid var(--z-focus);
+  outline-offset: 2px;
+}
+[tabindex="-1"]:focus { outline: none; }
+
+.vp-doc { font-size: 16px; line-height: 1.7; }
+.vp-doc h1 { letter-spacing: -0.01em; }
+.vp-doc p em { color: var(--vp-c-text-2); }
+
+/* Evidence marks and statuses */
+.z-mark,
+.z-status {
+  display: inline-block;
+  padding: 0 0.5em;
+  border-radius: 999px;
+  font-size: 0.8em;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+  font-style: normal;
+  vertical-align: 0.05em;
+}
+.z-mark-runtime, .z-status-reviewed { color: var(--z-runtime-fg); background: var(--z-runtime-bg); }
+.z-mark-source { color: var(--z-source-fg); background: var(--z-source-bg); }
+.z-mark-tocheck, .z-status-draft { color: var(--z-tocheck-fg); background: var(--z-tocheck-bg); }
+.z-status-listed { color: var(--z-listed-fg); background: var(--z-listed-bg); }
+
+.vp-doc a.z-system {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+/* "Checked on" panel at the top of a catalogue page */
+.vp-doc .z-checked {
+  margin: 16px 0 32px;
+  padding: 16px 20px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  background: var(--vp-c-bg-soft);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.z-checked-status { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin: 0 0 12px; color: var(--vp-c-text-2); }
+.vp-doc .z-checked h2.z-checked-title { margin: 0 0 8px; font-size: 14px; line-height: 1.6; font-weight: 600; border: 0; padding: 0; letter-spacing: 0; }
+.vp-doc .z-checked p.z-checked-status { margin: 0 0 12px; }
+.z-systems { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 0; }
+.z-system-card { padding: 10px 12px; border-radius: 6px; background: var(--vp-c-bg); border: 1px solid var(--vp-c-divider); }
+.z-system-card:target { border-color: var(--vp-c-brand-1); box-shadow: 0 0 0 1px var(--vp-c-brand-1); }
+.z-system-card dt { font-weight: 600; }
+.z-system-card dd { margin: 0; color: var(--vp-c-text-2); }
+.z-system-id { color: var(--vp-c-brand-1); margin-right: 4px; }
+
+/* Screenshots: real pixels, never scaled. A wide shot scrolls sideways on a
+   narrow screen instead of shrinking; pixelated keeps edges sharp where the
+   device pixel ratio enlarges it. */
+.z-shot { display: block; margin: 20px 0 4px; }
+.z-shot-frame {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  line-height: 0;
+}
+.z-shot-frame img {
+  max-width: none;
+  height: auto;
+  image-rendering: pixelated;
+  border: 1px solid var(--vp-c-divider);
+}
+.z-shot-original { display: inline-block; margin-top: 6px; font-size: 13px; line-height: 1.5; }
+.z-shot-size { color: var(--vp-c-text-2); }
+.z-shot-frames { font-size: 13px; color: var(--vp-c-text-2); }
+.vp-doc table .z-shot { margin: 4px 0; }
+.vp-doc table { display: block; overflow-x: auto; }
+
+.vp-doc a.z-download::before { content: "\2193\00a0"; }
+
+/* Catalogue */
+.z-catalogue-count { color: var(--vp-c-text-2); }
+.vp-doc ul.z-legend { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 14px; color: var(--vp-c-text-2); }
+.vp-doc ul.z-legend li { margin: 0; }
+.z-legend .z-status { margin-right: 6px; }
+.z-group h3 { margin-top: 36px; }
+.z-group-description { color: var(--vp-c-text-2); margin: 4px 0 0; }
+.vp-doc ul.z-entries {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.vp-doc ul.z-entries li.z-entry { margin: 0; padding: 10px 12px; border: 1px solid var(--vp-c-divider); border-radius: 8px; }
+.z-entry-reviewed, .z-entry-draft { border-color: var(--vp-c-brand-1) !important; background: var(--vp-c-brand-soft); }
+.z-entry-head { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.z-entry-name { font-weight: 600; }
+.vp-doc a.z-entry-name { text-decoration: underline; text-underline-offset: 3px; }
+.vp-doc ul.z-entries li.z-entry-listed { border-style: dashed; }
+.z-entry-listed .z-entry-name { color: var(--vp-c-text-1); font-weight: 500; }
+.vp-doc .z-entry p.z-entry-summary { margin: 4px 0 0; font-size: 14px; line-height: 1.5; }
+.vp-doc .z-entry p.z-entry-classes { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--vp-c-text-2); }
+.z-catalogue-hidden { font-size: 14px; color: var(--vp-c-text-2); }
+
+/* Inter's contextual alternates turn "x86_64" into "×86_64" and "1-1" into
+   a dash; technical names must read as written. */
+body { font-feature-settings: "calt" 0; }

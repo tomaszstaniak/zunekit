@@ -44,3 +44,17 @@ scripts/test-host.sh
 ```
 
 Builds and runs the tests of the components' portable logic (image view, list, glass, resampling, JSON, widget snapshots, HTTPS, Linktext, text layout, editing) on the host with AddressSanitizer and UBSan. It needs a C and C++ compiler, FreeType (`pkg-config freetype2`) and libcurl. The colour emoji checks of `zk_text` run when `ZUNEKIT_COLOR_FONT` (and optionally `ZUNEKIT_MONO_EMOJI_FONT`) name font files in `local.env`; otherwise they are skipped.
+
+## Zune UI Guide
+
+Run the following commands from the repository root with Node.js 22 and npm.
+
+```sh
+cd site
+npm ci
+npm run dev
+```
+
+VitePress reads the Markdown files in `docs/zune-ui-guide/`. Edit those files to update the guide. The catalogue and navigation use the metadata at the top of each page.
+
+Run `GUIDE_BASE=/zunekit/ npm run build` from `site/` to reproduce the GitHub Pages build in `build/zune-ui-guide-site/`. Run `GUIDE_BASE=/zunekit/ npm run preview` to check the result locally. Changes to the guide, site or deployment workflow on `main` trigger publication.

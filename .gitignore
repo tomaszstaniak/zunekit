@@ -5,6 +5,10 @@
 /node_modules/
 /deps/
 
+# Zune UI Guide site: dependencies and VitePress cache (output goes to /build/).
+/site/node_modules/
+/site/.vitepress/cache/
+
 # Local copies in the optional upstream-patches workflow.
 /upstream/
 /work/

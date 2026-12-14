@@ -30,6 +30,8 @@ Components:
 
 ## Start here
 
+- [Zune UI Guide](https://tomaszstaniak.github.io/zunekit/) — browse the control catalogue, screenshots and C examples.
+- [Guide sources](docs/zune-ui-guide/README.md)
 - [Documentation](docs/README.md): what each component does and how to use it.
 - [Development](docs/development.md): building and testing.
 

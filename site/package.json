@@ -1,0 +1,15 @@
+{
+  "name": "zune-ui-guide-site",
+  "private": true,
+  "type": "module",
+  "description": "Builds the Zune UI Guide (docs/zune-ui-guide) into a static site.",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "gray-matter": "4.0.3",
+    "vitepress": "1.6.4"
+  }
+}
