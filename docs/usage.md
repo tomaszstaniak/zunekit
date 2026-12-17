@@ -308,7 +308,26 @@ scrolling a fitted 1920 x 1080 picture copies rows. Pixels with alpha below
 The view needs a screen deeper than 8 bits: on a palette screen the picture
 is written with WritePixelArray, which AROS maps to the nearest pens.
 
-Compile `src/zk_imageview.c` and `src/zk_imageview_core.c`.
+For a preview that only shows a picture, for example the screenshot of a
+list entry, give the view these tags and a fixed size:
+
+```c
+MUIA_ZkImageView_Static, TRUE,        /* no keys, wheel or panning */
+MUIA_ZkImageView_FitMax, 3200,        /* small pictures grow to the view */
+MUIA_ZkImageView_Background, MUIV_ZkImageView_Background_Object,
+```
+
+`zk_picture_load` (`zk_picture.h`) reads a file through the datatypes, and
+`zk_imageview_give_image` hands its pixels to the view, which then frees them:
+
+```c
+pixels = zk_picture_load("Work:shot.iff", &w, &h);
+if (pixels)
+    zk_imageview_give_image(view, pixels, w, h);
+```
+
+Compile `src/zk_imageview.c` and `src/zk_imageview_core.c`. Add
+`src/zk_picture.c` for `zk_picture_load`.
 
 ## zk_dragout
 

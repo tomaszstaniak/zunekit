@@ -37,6 +37,7 @@
 
 struct iv_data {
     UBYTE *pix;
+    UBYTE *owned;                   /* pix, when the view frees it */
     LONG pw, ph;
     LONG zoom, shown;
     long sx, sy;                    /* scroll, in shown pixels */
@@ -57,6 +58,9 @@ struct iv_data {
     struct MUI_EventHandlerNode ehn;
     int added, shown_ok;
     int space, pan, press;
+    LONG fit_max;
+    int fixed;                      /* MUIA_ZkImageView_Static */
+    int own_bg;                     /* the object's background around the picture */
     WORD mx0, my0;
     long sx0, sy0;
 };
@@ -134,6 +138,7 @@ static void make_maps(struct iv_data *d)
 
 static void compose(struct iv_data *d, LONG x0, LONG y0, LONG x1, LONG y1)
 {
+    int own = d->own_bg;
     int down = d->shown < 100 && d->scaled;
     const UBYTE *src = down ? d->scaled : d->pix;
     LONG srcw = down ? d->sw : d->pw, x, y;
@@ -146,8 +151,14 @@ static void compose(struct iv_data *d, LONG x0, LONG y0, LONG x1, LONG y1)
             LONG c = row ? d->cmap[x] : -1;
             const UBYTE *p;
             ULONG a;
+            if (own) {
+                /* vbuf holds the background of this place, see load_bg() */
+                out[0] = 255;
+                bg = out;
+            }
             if (c < 0) {
-                memcpy(out, bg, 4);
+                if (!own)
+                    memcpy(out, bg, 4);
                 continue;
             }
             p = row + (size_t)c * 4;
@@ -164,6 +175,16 @@ static void compose(struct iv_data *d, LONG x0, LONG y0, LONG x1, LONG y1)
     }
 }
 
+/* MUIV_ZkImageView_Background_Object: draws the object's background into the
+ * window and reads it into vbuf, where compose() puts the picture on it. */
+static void load_bg(Object *obj, struct iv_data *d, LONG x0, LONG y0, LONG x1, LONG y1)
+{
+    DoMethod(obj, MUIM_DrawBackground, _mleft(obj) + x0, _mtop(obj) + y0, x1 - x0, y1 - y0,
+             _mleft(obj) + x0, _mtop(obj) + y0, 0);
+    ReadPixelArray(d->vbuf, x0, y0, d->vw * 4, _rp(obj), _mleft(obj) + x0, _mtop(obj) + y0,
+                   x1 - x0, y1 - y0, RECTFMT_ARGB);
+}
+
 /* Composes, writes and copies the view rectangle x0..x1-1, y0..y1-1. */
 static void render(Object *obj, struct iv_data *d, LONG x0, LONG y0, LONG x1, LONG y1)
 {
@@ -177,6 +198,8 @@ static void render(Object *obj, struct iv_data *d, LONG x0, LONG y0, LONG x1, LO
         y1 = d->vh;
     if (x1 <= x0 || y1 <= y0 || !d->bm || !d->vbuf)
         return;
+    if (d->own_bg)
+        load_bg(obj, d, x0, y0, x1, y1);
     compose(d, x0, y0, x1, y1);
     WritePixelArray(d->vbuf, x0, y0, d->vw * 4, &d->brp, x0, y0, x1 - x0, y1 - y0,
                     RECTFMT_ARGB);
@@ -208,7 +231,8 @@ static void render(Object *obj, struct iv_data *d, LONG x0, LONG y0, LONG x1, LO
 static void relayout(struct IClass *cl, Object *obj, struct iv_data *d)
 {
     LONG old = d->shown;
-    d->shown = d->zoom ? zk_iv_clamp(d->zoom) : zk_iv_fit(d->vw, d->vh, d->pw, d->ph);
+    d->shown = d->zoom ? zk_iv_clamp(d->zoom)
+                       : zk_iv_fit_max(d->vw, d->vh, d->pw, d->ph, d->fit_max);
     ensure_scaled(d);
     if (d->shown < 100 && !d->scaled && d->pix) {
         /* No memory for the scaled picture: show it at 100 %. */
@@ -318,7 +342,7 @@ static void set_zoom(struct IClass *cl, Object *obj, struct iv_data *d, LONG zoo
             SetSuperAttrs(cl, obj, MUIA_ZkImageView_Zoom, d->zoom, TAG_DONE);
         return;
     }
-    ns = nz ? nz : zk_iv_fit(d->vw, d->vh, d->pw, d->ph);
+    ns = nz ? nz : zk_iv_fit_max(d->vw, d->vh, d->pw, d->ph, d->fit_max);
     if (old > 0 && ns != old) {
         d->sx = zk_iv_scroll_about(vx, d->ox, old, ns);
         d->sy = zk_iv_scroll_about(vy, d->oy, old, ns);
@@ -551,7 +575,9 @@ static void set_tags(struct iv_data *d, struct TagItem *tags, int *redraw)
     while ((t = NextTagItem(&ts))) {
         switch (t->ti_Tag) {
         case MUIA_ZkImageView_Background:
-            set_bg(d, (ULONG)t->ti_Data);
+            d->own_bg = (ULONG)t->ti_Data == MUIV_ZkImageView_Background_Object;
+            if (!d->own_bg)
+                set_bg(d, (ULONG)t->ti_Data);
             *redraw = 1;
             break;
         case MUIA_ZkImageView_DrawHook:
@@ -582,6 +608,8 @@ BOOPSI_DISPATCHER(IPTR, iv_dispatcher, cl, obj, msg)
         d->zoom = (LONG)GetTagData(MUIA_ZkImageView_Zoom, 0, tags);
         if (d->zoom)
             d->zoom = zk_iv_clamp(d->zoom);
+        d->fit_max = zk_iv_clamp((LONG)GetTagData(MUIA_ZkImageView_FitMax, 100, tags));
+        d->fixed = GetTagData(MUIA_ZkImageView_Static, FALSE, tags) != 0;
         set_tags(d, tags, &redraw);
         return (IPTR)o;
     }
@@ -590,6 +618,8 @@ BOOPSI_DISPATCHER(IPTR, iv_dispatcher, cl, obj, msg)
         free_view(d);
         FreeVec(d->scaled);
         d->scaled = NULL;
+        FreeVec(d->owned);
+        d->owned = NULL;
         break;
     case OM_SET: {
         struct TagItem *tags = ((struct opSet *)msg)->ops_AttrList, *z;
@@ -637,6 +667,8 @@ BOOPSI_DISPATCHER(IPTR, iv_dispatcher, cl, obj, msg)
         if (!DoSuperMethodA(cl, obj, msg))
             return FALSE;
         d = INST_DATA(cl, obj);
+        if (d->fixed)
+            return TRUE;
         d->ehn.ehn_Events = IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_RAWKEY;
         d->ehn.ehn_Priority = 0;
         d->ehn.ehn_Flags = MUI_EHF_GUIMODE;
@@ -677,7 +709,8 @@ BOOPSI_DISPATCHER(IPTR, iv_dispatcher, cl, obj, msg)
             RectFill(_rp(obj), _mleft(obj), _mtop(obj), _mright(obj), _mbottom(obj));
             return r;
         }
-        if (!d->bm_ok) {
+        /* After a full redraw the background may be another one. */
+        if (!d->bm_ok || (d->own_bg && (dm->flags & MADF_DRAWOBJECT))) {
             render(obj, d, 0, 0, d->vw, d->vh);
             d->bm_ok = 1;
             d->dirty = 0;
@@ -745,6 +778,10 @@ void zk_imageview_set_image(Object *view, UBYTE *pixels, LONG w, LONG h)
         pixels = NULL;
         w = h = 0;
     }
+    if (d->owned != pixels) {
+        FreeVec(d->owned);
+        d->owned = NULL;
+    }
     d->pix = pixels;
     d->pw = w;
     d->ph = h;
@@ -756,6 +793,17 @@ void zk_imageview_set_image(Object *view, UBYTE *pixels, LONG w, LONG h)
         relayout(iv_class->mcc_Class, view, d);
         redraw_all(view, d);
     }
+}
+
+void zk_imageview_give_image(Object *view, UBYTE *pixels, LONG w, LONG h)
+{
+    if (!view || !iv_class || !pixels || w <= 0 || h <= 0) {
+        FreeVec(pixels);
+        zk_imageview_set_image(view, NULL, 0, 0);
+        return;
+    }
+    zk_imageview_set_image(view, pixels, w, h);
+    ((struct iv_data *)INST_DATA(iv_class->mcc_Class, view))->owned = pixels;
 }
 
 void zk_imageview_changed(Object *view, LONG x, LONG y, LONG w, LONG h)

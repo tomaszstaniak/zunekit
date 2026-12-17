@@ -7,8 +7,8 @@
  *     as RECTFMT_ARGB); the view does not copy it: the program keeps it
  *     until it sets another one or disposes the view, and calls
  *     zk_imageview_changed() after changing pixels;
- *   - zoom 0 fits the picture into the view (never above 100 %); other
- *     values are percent. The wheel scrolls, Ctrl+wheel zooms around the
+ *   - zoom 0 fits the picture into the view (never above 100 %, or above
+ *     MUIA_ZkImageView_FitMax); other values are percent. The wheel scrolls, Ctrl+wheel zooms around the
  *     pointer, Space+drag and the middle button pan, keys 0 (fit), 1 (100 %),
  *     + and - zoom while the view is active;
  *   - the area around the picture is drawn in a background colour of the
@@ -39,12 +39,22 @@
  * every change of either, pointer moves only (no button needed). */
 #define MUIA_ZkImageView_PointerX   (MUIB_ZkImageView | 0x03)
 #define MUIA_ZkImageView_PointerY   (MUIB_ZkImageView | 0x04)
-/* [IS..] ULONG 0x00RRGGBB: colour around the picture. Default 0x00202020. */
+/* [IS..] ULONG 0x00RRGGBB: colour around the picture. Default 0x00202020.
+ * MUIV_ZkImageView_Background_Object: the object's own background (that of
+ * the window when it has none), also under transparent pixels. */
 #define MUIA_ZkImageView_Background (MUIB_ZkImageView | 0x05)
+#define MUIV_ZkImageView_Background_Object 0xFFFFFFFFUL
 /* [IS..] struct Hook *: the program's layer, see zk_imageview_draw_msg. */
 #define MUIA_ZkImageView_DrawHook   (MUIB_ZkImageView | 0x06)
 /* [IS..] struct Hook *: pointer input for tools, see zk_imageview_input_msg. */
 #define MUIA_ZkImageView_InputHook  (MUIB_ZkImageView | 0x07)
+/* [I...] LONG: the highest percent zoom 0 (fit) may use. Default 100; up to
+ * 3200 lets a small picture fill the view. */
+#define MUIA_ZkImageView_FitMax     (MUIB_ZkImageView | 0x08)
+/* [I...] BOOL: only show the picture: no keys, wheel, panning or pointer
+ * attributes. The program's own handlers (a double click on a group) get
+ * the events. Default FALSE. */
+#define MUIA_ZkImageView_Static     (MUIB_ZkImageView | 0x09)
 
 /* DrawHook: called after the picture is drawn into the off-screen bitmap.
  * Picture point (px, py) is at view point (left + px * scale, top + py *
@@ -83,6 +93,9 @@ Object *zk_imageview_new(const struct TagItem *extra);
 
 /* Shows pixels (w x h ARGB, not copied; NULL for none). */
 void zk_imageview_set_image(Object *view, UBYTE *pixels, LONG w, LONG h);
+/* The same, but the view keeps the pixels and gives them back with FreeVec()
+ * when it gets another picture or is disposed (zk_picture_load). */
+void zk_imageview_give_image(Object *view, UBYTE *pixels, LONG w, LONG h);
 /* Redraws the picture rectangle x, y, w, h (picture pixels) including the
  * program's layer; w or h 0 means all. */
 void zk_imageview_changed(Object *view, LONG x, LONG y, LONG w, LONG h);

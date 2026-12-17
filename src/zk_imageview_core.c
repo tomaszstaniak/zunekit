@@ -21,14 +21,19 @@ long zk_iv_clamp(long zoom)
 
 long zk_iv_fit(long vw, long vh, long pw, long ph)
 {
+    return zk_iv_fit_max(vw, vh, pw, ph, 100);
+}
+
+long zk_iv_fit_max(long vw, long vh, long pw, long ph, long max)
+{
     long long zx, zy, z;
     if (vw <= 0 || vh <= 0 || pw <= 0 || ph <= 0)
         return 100;
     zx = (long long)vw * 100 / pw;
     zy = (long long)vh * 100 / ph;
     z = zx < zy ? zx : zy;
-    if (z > 100)
-        z = 100;
+    if (z > max)
+        z = max;
     return zk_iv_clamp((long)z);
 }
 

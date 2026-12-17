@@ -22,6 +22,10 @@ static void fit(void)
     OK(zk_iv_fit(10, 10, 100000, 100000) == ZK_IV_ZOOM_MIN);
     OK(zk_iv_fit(0, 100, 10, 10) == 100);
     OK(zk_iv_fit(100, 100, 0, 10) == 100);
+    OK(zk_iv_fit_max(320, 256, 160, 128, 3200) == 200);  /* may grow */
+    OK(zk_iv_fit_max(320, 256, 100, 50, 3200) == 320);
+    OK(zk_iv_fit_max(320, 256, 100, 50, 150) == 150);    /* up to the limit */
+    OK(zk_iv_fit_max(320, 256, 640, 512, 3200) == 50);   /* shrinks as before */
     /* The fitted picture really fits. */
     {
         long vw, vh;

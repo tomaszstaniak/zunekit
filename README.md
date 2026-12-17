@@ -20,7 +20,8 @@ Components:
 
 - `zk_linktext`: text with interactive links.
 - `zk_toolbar`: icon buttons, tool selection, toggles and status cells.
-- `zk_imageview`: zoomable ARGB images with scrolling, panning and drawing hooks.
+- `zk_imageview`: zoomable ARGB images with scrolling, panning and drawing hooks, or a still preview.
+- `zk_picture`: a picture file of any datatype as ARGB pixels.
 - `zk_dragout`: file dragging to Wanderer drawers and application windows.
 - `zk_glarea`: an area drawn with OpenGL or on the CPU, chosen at run time from what the system offers.
 - `zk_glsurface`: the same choice and texture path without the class, for a view that already owns its rectangle.

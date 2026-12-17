@@ -13,6 +13,10 @@
  * 100 and never below ZK_IV_ZOOM_MIN; 100 for an empty picture or view. */
 long zk_iv_fit(long vw, long vh, long pw, long ph);
 
+/* The same with another limit than 100: max percent, for small pictures
+ * that may grow to the view. */
+long zk_iv_fit_max(long vw, long vh, long pw, long ph, long max);
+
 /* The zoom clamped to ZK_IV_ZOOM_MIN..ZK_IV_ZOOM_MAX. */
 long zk_iv_clamp(long zoom);
 
