@@ -41,7 +41,9 @@
 #define MUIA_Linktext_FixHeight  (MUIB_Linktext | 0x03)
 /* [I..] Object *: a Scrollbar or Prop to keep in step, as
    MUIA_TextEditor_Slider. Not disposed by this class. The class sets its
-   Entries, Visible and First in pixels, and DeltaFactor to a line. */
+   Entries, Visible and First in pixels, and DeltaFactor to a line. It must
+   stay valid while this object is set up; the class adds its notification
+   in MUIM_Setup and removes it in MUIM_Cleanup. */
 #define MUIA_Linktext_Scroller   (MUIB_Linktext | 0x04)
 /* [.SG] ULONG: the wrapped line at the top. Set, it is kept within
    0..LineCount - Visible, so ~0UL goes to the end. */
