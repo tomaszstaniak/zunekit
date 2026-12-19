@@ -23,7 +23,8 @@ $CC $F -o "$B/zk-core-test" "$R/tests/host/zk_core_test.c" "$R/src/zk_imageview_
   "$R/src/zk_dragout_core.c"
 $CC $F -o "$B/zl-test" "$R/tests/host/zk_list_test.c" "$R/src/zk_list_core.c"
 $CC $F -o "$B/zg-test" "$R/tests/host/zk_glass_test.c" "$R/src/zk_glass_core.c"
-$CC $F -o "$B/zr-test" "$R/tests/host/zk_resample_test.c" "$R/src/zk_resample.c" -lm
+$CC $F -o "$B/zr-test" "$R/tests/host/zk_resample_test.c" "$R/src/zk_resample.c" "$R/src/zk_resample_rect.c" -lm
+$CC $F -o "$B/zp-test" "$R/tests/host/zk_picture_test.c" "$R/src/zk_picture_core.c"
 $CC $F -o "$B/zj-test" "$R/tests/host/zk_json_test.c" "$R/src/zk_json.c" -lm
 $CC $F -o "$B/zw-test" "$R/tests/host/zk_widget_snapshot_test.c" "$R/src/zk_widget_snapshot.c" "$R/src/zk_json.c" -lm
 $CC $F -o "$B/zh-test" "$R/tests/host/zk_https_test.c" "$R/src/zk_https.c" -lcurl
@@ -37,6 +38,7 @@ $CC $F $ZT -o "$B/ze-test" "$R/tests/host/zk_edit_test.c" "$B/zk_edit_core.o" $Z
 "$B/zl-test"
 "$B/zg-test"
 "$B/zr-test"
+"$B/zp-test"
 "$B/zj-test"
 "$B/zw-test"
 "$B/zh-test"
